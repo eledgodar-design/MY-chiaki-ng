@@ -99,12 +99,22 @@ jobs:
 
       - name: Setup shaderc
         run: |
-          $ProgressPreference = 'SilentlyContinue'
-          $url = ((Invoke-WebRequest -UseBasicParsing -Uri "https://storage.googleapis.com/shaderc/badges/build_link_windows_vs2019_release.html").Content | Select-String -Pattern 'url=(.*)"').Matches.Groups[1].Value
-          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile .\shaderc.zip
-          Expand-Archive -LiteralPath "shaderc.zip" -DestinationPath "."
-          cp "./install/*" "./${{ env.dep_folder }}" -Force -Recurse
-          rm "./install" -r -force
+          $sdk = "${{ env.VULKAN_SDK }}"
+          $dep = "${{ env.dep_folder }}"
+          foreach ($file in "Bin\shaderc_shared.dll", "Lib\shaderc_shared.lib", "Include\shaderc\shaderc.h") {
+            if (!(Test-Path "$sdk$file")) { throw "Vulkan SDK is missing $file" }
+          }
+          New-Item -ItemType Directory -Force "$dep\bin", "$dep\lib\pkgconfig", "$dep\include" | Out-Null
+          Copy-Item "${sdk}Bin\shaderc_shared.dll" "$dep\bin" -Force
+          Copy-Item "${sdk}Lib\shaderc_shared.lib" "$dep\lib" -Force
+          Copy-Item "${sdk}Include\shaderc" "$dep\include" -Recurse -Force
+          $pc = 'prefix=${pcfiledir}/../..',
+                'Name: shaderc',
+                'Description: shaderc from the Vulkan SDK',
+                'Version: 2024.0',
+                'Libs: -L${prefix}/lib -lshaderc_shared',
+                'Cflags: -I${prefix}/include'
+          Set-Content -Path "$dep\lib\pkgconfig\shaderc.pc" -Value $pc -Encoding ascii
 
       - name: Make build directory
         run: |
@@ -132,6 +142,7 @@ jobs:
           -Dc_link_args="/LIBPATH:${{ env.VULKAN_SDK }}Lib" `
           -Dcpp_link_args="/LIBPATH:${{ env.VULKAN_SDK }}Lib" `
           -Ddemos=false `
+          -Dshaderc=enabled `
           ./build
           ninja -C./build
           ninja -C./build install
