@@ -156,9 +156,37 @@ Window {
                 checked: Chiaki.session && !Chiaki.session.muted
                 onToggled: Chiaki.session.muted = !Chiaki.session.muted
                 KeyNavigation.left: volumeSlider
-                KeyNavigation.right: zoomButton
+                KeyNavigation.right: sharpnessSlider
                 Keys.onReturnPressed: toggled()
                 Keys.onEscapePressed: streamMenuWindow.closeRequested()
+            }
+
+            ColumnLayout {
+                Layout.rightMargin: 20
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: qsTr("Sharpness") + " " + (sharpnessSlider.value > 0 ? Math.round(sharpnessSlider.value * 100) + "%" : qsTr("Off"))
+                }
+                Slider {
+                    id: sharpnessSlider
+                    Layout.alignment: Qt.AlignHCenter
+                    activeFocusOnTab: true
+                    KeyNavigation.up: muteButton
+                    KeyNavigation.down: zoomButton
+                    Keys.onEscapePressed: streamMenuWindow.closeRequested()
+                    from: 0
+                    to: 1
+                    stepSize: 0.05
+                    value: Chiaki.window.sharpness
+                    onMoved: {
+                        Chiaki.window.sharpness = value
+                        Chiaki.settings.sSharpness = value
+                    }
+                }
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: Chiaki.window.upscaleInfo
+                }
             }
 
             ToolButton {
@@ -168,7 +196,7 @@ Window {
                 checkable: true
                 checked: Chiaki.window.videoMode == ChiakiWindow.VideoMode.Zoom
                 onToggled: Chiaki.window.videoMode = Chiaki.window.videoMode == ChiakiWindow.VideoMode.Zoom ? ChiakiWindow.VideoMode.Normal : ChiakiWindow.VideoMode.Zoom
-                KeyNavigation.left: muteButton
+                KeyNavigation.left: sharpnessSlider
                 KeyNavigation.right: Chiaki.window.videoMode == ChiakiWindow.VideoMode.Zoom ? zoomFactor : stretchButton
                 Keys.onReturnPressed: toggled()
                 Keys.onEscapePressed: streamMenuWindow.closeRequested()
@@ -194,13 +222,7 @@ Window {
                         horizontalCenter: parent.horizontalCenter
                         leftMargin: 10
                     }
-                    text: {
-                        if (parent.value === -1)
-                            return qsTr("No Black Bars");
-                        if (parent.value >= 0)
-                            return qsTr((parent.value + 1).toFixed(2)) + qsTr(" x");
-                        return qsTr(parent.value.toFixed(2)) + qsTr(" x");
-                    }
+                    text: parent.value === -1 ? qsTr("No Black Bars") : Chiaki.window.upscaleInfo
                 }
             }
 

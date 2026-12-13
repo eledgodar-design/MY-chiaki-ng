@@ -728,6 +728,16 @@ void Settings::Sync()
 	placebo_settings.sync();
 }
 
+float Settings::GetSharpness() const
+{
+	return settings.value("settings/sharpness", 0.0f).toFloat();
+}
+
+void Settings::SetSharpness(float sharpness)
+{
+	settings.setValue("settings/sharpness", sharpness);
+}
+
 float Settings::GetZoomFactor() const
 {
 	return settings.value("settings/zoom_factor", -1).toFloat();

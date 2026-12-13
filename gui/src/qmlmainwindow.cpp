@@ -2682,6 +2682,7 @@ QmlMainWindow::~QmlMainWindow()
     // User shader hooks hold a reference to the GPU (their descriptors destroy
     // buffers/textures via p->gpu), so they must be released before the GPU is.
     pl_mpv_user_shader_destroy(&fsr_hook);
+    pl_mpv_user_shader_destroy(&sharpen_hook);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_8);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_16);
     if (render_backend == RenderBackend::Vulkan) {
@@ -2861,6 +2862,15 @@ void QmlMainWindow::setZoomFactor(float factor)
 {
     zoom_factor = factor;
     emit zoomFactorChanged();
+}
+
+void QmlMainWindow::setSharpness(float value)
+{
+    value = qBound(0.0f, value, 1.0f);
+    if (value == sharpness_amount)
+        return;
+    sharpness_amount = value;
+    emit sharpnessChanged();
 }
 
 QmlMainWindow::VideoPreset QmlMainWindow::videoPreset() const
@@ -5326,6 +5336,7 @@ renderer_backend_ready:
     pl_options_reset(this->renderparams_opts, &pl_render_high_quality_params);
     this->renderparams_changed = true;
     this->fsr_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSR.glsl"));
+    this->sharpen_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/sharpen.glsl"));
     this->fsrcnnx_hook_8 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_8-0-4-1.glsl"));
     this->fsrcnnx_hook_16 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_16-0-4-1.glsl"));
 
@@ -5352,6 +5363,7 @@ renderer_backend_ready:
         break;
     }
     setZoomFactor(settings->GetZoomFactor());
+    setSharpness(settings->GetSharpness());
 }
 
 void QmlMainWindow::drainRenderThread()
@@ -7539,10 +7551,41 @@ void QmlMainWindow::render()
                                                fsr_hook, fsrcnnx_hook_8, fsrcnnx_hook_16);
         }
     }
-    const struct pl_hook *active_hooks[] = {fsrcnnx_hook};
-    if (fsrcnnx_hook) {
+    const struct pl_hook *active_hooks[2] = {};
+    int num_active_hooks = 0;
+    if (fsrcnnx_hook)
+        active_hooks[num_active_hooks++] = fsrcnnx_hook;
+    if (sharpen_hook && sharpness_amount > 0.0f && sharpen_hook->num_parameters > 0) {
+        sharpen_hook->parameters[0].data->f = sharpness_amount;
+        active_hooks[num_active_hooks++] = sharpen_hook;
+    }
+    if (num_active_hooks > 0) {
         params.hooks = active_hooks;
-        params.num_hooks = 1;
+        params.num_hooks = num_active_hooks;
+    }
+    if (hint_frame) {
+        const int src_w = qRound(fabsf(pl_rect_w(hint_frame->crop)));
+        const int src_h = qRound(fabsf(pl_rect_h(hint_frame->crop)));
+        const int dst_w = qRound(fabsf(pl_rect_w(target_frame.crop)));
+        const int dst_h = qRound(fabsf(pl_rect_h(target_frame.crop)));
+        if (src_w > 0 && src_h > 0) {
+            const float scale = qMin(float(dst_w) / src_w, float(dst_h) / src_h);
+            QString info = QStringLiteral("%1x%2 \u2192 %3x%4 (%5%)")
+                .arg(src_w).arg(src_h).arg(dst_w).arg(dst_h).arg(qRound(scale * 100.0f));
+            if (fsrcnnx_hook)
+                info += fsrcnnx_hook == fsr_hook ? QStringLiteral(" FSR")
+                    : fsrcnnx_hook == fsrcnnx_hook_16 ? QStringLiteral(" FSRCNNX 16")
+                    : QStringLiteral(" FSRCNNX 8");
+            if (info != last_upscale_info) {
+                last_upscale_info = info;
+                QMetaObject::invokeMethod(this, [this, info]() {
+                    upscale_info = info;
+                    emit upscaleInfoChanged();
+                }, Qt::QueuedConnection);
+            }
+        }
+    }
+    if (fsrcnnx_hook) {
         switch (video_preset) {
         case VideoPreset::HighQualitySpatial:
             if (fsrcnnx_hook == fsr_hook)

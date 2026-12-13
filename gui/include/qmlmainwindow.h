@@ -62,6 +62,8 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(bool loadingTransitionComplete READ loadingTransitionComplete NOTIFY loadingTransitionCompleteChanged)
     Q_PROPERTY(VideoMode videoMode READ videoMode WRITE setVideoMode NOTIFY videoModeChanged)
     Q_PROPERTY(float ZoomFactor READ zoomFactor WRITE setZoomFactor NOTIFY zoomFactorChanged)
+    Q_PROPERTY(float sharpness READ sharpness WRITE setSharpness NOTIFY sharpnessChanged)
+    Q_PROPERTY(QString upscaleInfo READ upscaleInfo NOTIFY upscaleInfoChanged)
     Q_PROPERTY(VideoPreset videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
     Q_PROPERTY(bool directStream READ directStream NOTIFY directStreamChanged)
     Q_PROPERTY(int runtimeRendererBackend READ runtimeRendererBackend CONSTANT)
@@ -125,6 +127,10 @@ public:
     float zoomFactor() const;
     void setZoomFactor(float factor);
 
+    float sharpness() const { return sharpness_amount; }
+    void setSharpness(float value);
+    QString upscaleInfo() const { return upscale_info; }
+
     double queueDepthAverage() const;
     double pendingFrameAge() const;
     QString describePlaceboDiscardReason(qint64 now_us) const;
@@ -175,6 +181,8 @@ signals:
     void keepVideoChanged();
     void videoModeChanged();
     void zoomFactorChanged();
+    void sharpnessChanged();
+    void upscaleInfoChanged();
     void videoPresetChanged();
     void menuRequested();
     void directStreamChanged();
@@ -321,6 +329,9 @@ private:
     bool going_full = false;
     VideoMode video_mode = VideoMode::Normal;
     float zoom_factor = 0;
+    float sharpness_amount = 0;
+    QString upscale_info;          // GUI thread
+    QString last_upscale_info;     // render thread
     VideoPreset video_preset = VideoPreset::HighQuality;
     Settings *settings = {};
 
@@ -463,6 +474,7 @@ private:
     pl_options renderparams_opts = {};
     bool renderparams_changed = false;
     const struct pl_hook *fsr_hook = nullptr;
+    const struct pl_hook *sharpen_hook = nullptr;
     const struct pl_hook *fsrcnnx_hook_8 = nullptr;
     const struct pl_hook *fsrcnnx_hook_16 = nullptr;
 

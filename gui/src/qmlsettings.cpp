@@ -632,6 +632,17 @@ void QmlSettings::setCustomResolutionHeight(uint length)
     emit customResolutionHeightChanged();
 }
 
+float QmlSettings::sSharpness() const
+{
+    return settings->GetSharpness();
+}
+
+void QmlSettings::setSSharpness(float sharpness)
+{
+    settings->SetSharpness(sharpness);
+    emit sSharpnessChanged();
+}
+
 float QmlSettings::sZoomFactor() const
 {
     return settings->GetZoomFactor();
@@ -1935,6 +1946,7 @@ void QmlSettings::refreshAllKeys()
     emit windowTypeChanged();
     emit customResolutionWidthChanged();
     emit customResolutionHeightChanged();
+    emit sSharpnessChanged();
     emit sZoomFactorChanged();
     emit videoPresetChanged();
     emit rendererBackendChanged();

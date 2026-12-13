@@ -387,6 +387,9 @@ class Settings : public QObject
 		float GetZoomFactor() const;
 		void SetZoomFactor(float factor);
 
+		float GetSharpness() const;
+		void SetSharpness(float sharpness);
+
 		float GetPacketLossReportedMax() const;
 		void SetPacketLossReportedMax(float reported_max);
 
