@@ -387,6 +387,8 @@ class Settings : public QObject
 		float GetZoomFactor() const;
 		void SetZoomFactor(float factor);
 
+		float GetUpscale() const;
+		void SetUpscale(float factor);
 		float GetSharpness() const;
 		void SetSharpness(float sharpness);
 

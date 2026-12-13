@@ -728,6 +728,16 @@ void Settings::Sync()
 	placebo_settings.sync();
 }
 
+float Settings::GetUpscale() const
+{
+	return settings.value("settings/upscale", 1.0f).toFloat();
+}
+
+void Settings::SetUpscale(float factor)
+{
+	settings.setValue("settings/upscale", factor);
+}
+
 float Settings::GetSharpness() const
 {
 	return settings.value("settings/sharpness", 0.0f).toFloat();

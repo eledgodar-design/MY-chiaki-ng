@@ -2679,6 +2679,9 @@ QmlMainWindow::~QmlMainWindow()
     pl_cache_destroy(&placebo_cache);
     pl_queue_destroy(&placebo_queue);
     pl_renderer_destroy(&placebo_renderer);
+    pl_renderer_destroy(&upscale_renderer);
+    if (upscale_tex)
+        pl_tex_destroy(placeboGpu(), &upscale_tex);
     // User shader hooks hold a reference to the GPU (their descriptors destroy
     // buffers/textures via p->gpu), so they must be released before the GPU is.
     pl_mpv_user_shader_destroy(&fsr_hook);
@@ -2866,11 +2869,33 @@ void QmlMainWindow::setZoomFactor(float factor)
 
 void QmlMainWindow::setSharpness(float value)
 {
-    value = qBound(0.0f, value, 1.0f);
+    value = qBound(0.0f, value, 2.0f);
     if (value == sharpness_amount)
         return;
     sharpness_amount = value;
     emit sharpnessChanged();
+}
+
+void QmlMainWindow::setUpscale(float value)
+{
+    value = qBound(1.0f, value, 2.0f);
+    if (value == upscale_factor_setting)
+        return;
+    upscale_factor_setting = value;
+    emit upscaleChanged();
+}
+
+QString QmlMainWindow::upscaleText(int preset, float factor) const
+{
+    int w = 1920, h = 1080;
+    switch (preset) {
+    case CHIAKI_VIDEO_RESOLUTION_PRESET_360p: w = 640; h = 360; break;
+    case CHIAKI_VIDEO_RESOLUTION_PRESET_540p: w = 960; h = 540; break;
+    case CHIAKI_VIDEO_RESOLUTION_PRESET_720p: w = 1280; h = 720; break;
+    default: break;
+    }
+    return QStringLiteral("%1x%2 \u2192 %3x%4 (%5%)")
+        .arg(w).arg(h).arg(qRound(w * factor)).arg(qRound(h * factor)).arg(qRound(factor * 100.0f));
 }
 
 QmlMainWindow::VideoPreset QmlMainWindow::videoPreset() const
@@ -5364,6 +5389,7 @@ renderer_backend_ready:
     }
     setZoomFactor(settings->GetZoomFactor());
     setSharpness(settings->GetSharpness());
+    setUpscale(settings->GetUpscale());
 }
 
 void QmlMainWindow::drainRenderThread()
@@ -7539,6 +7565,7 @@ void QmlMainWindow::render()
     if (sw_frame.color_repr.alpha == PL_ALPHA_NONE)
         params.background_transparency = 0.0;
 
+    const float requested_upscale = upscale_factor_setting;
     const struct pl_hook *fsrcnnx_hook = nullptr;
     if (hint_frame) {
         const float src_width = fabsf(pl_rect_w(hint_frame->crop));
@@ -7546,7 +7573,9 @@ void QmlMainWindow::render()
         const float dst_width = fabsf(pl_rect_w(target_frame.crop));
         const float dst_height = fabsf(pl_rect_h(target_frame.crop));
         if (src_width > 0.0f && src_height > 0.0f) {
-            const float upscale_factor = qMin(dst_width / src_width, dst_height / src_height);
+            const float upscale_factor = requested_upscale > 1.0f
+                ? requested_upscale
+                : qMin(dst_width / src_width, dst_height / src_height);
             fsrcnnx_hook = select_spatial_hook(video_preset, configured_upscaler, upscale_factor,
                                                fsr_hook, fsrcnnx_hook_8, fsrcnnx_hook_16);
         }
@@ -7566,13 +7595,13 @@ void QmlMainWindow::render()
     if (hint_frame) {
         const int src_w = qRound(fabsf(pl_rect_w(hint_frame->crop)));
         const int src_h = qRound(fabsf(pl_rect_h(hint_frame->crop)));
-        const int dst_w = qRound(fabsf(pl_rect_w(target_frame.crop)));
-        const int dst_h = qRound(fabsf(pl_rect_h(target_frame.crop)));
         if (src_w > 0 && src_h > 0) {
-            const float scale = qMin(float(dst_w) / src_w, float(dst_h) / src_h);
-            QString info = QStringLiteral("%1x%2 \u2192 %3x%4 (%5%)")
-                .arg(src_w).arg(src_h).arg(dst_w).arg(dst_h).arg(qRound(scale * 100.0f));
-            if (fsrcnnx_hook)
+            QString info = requested_upscale > 1.0f
+                ? QStringLiteral("%1x%2 \u2192 %3x%4 (%5%)").arg(src_w).arg(src_h)
+                    .arg(qRound(src_w * requested_upscale)).arg(qRound(src_h * requested_upscale))
+                    .arg(qRound(requested_upscale * 100.0f))
+                : QStringLiteral("%1x%2 (upscale off)").arg(src_w).arg(src_h);
+            if (requested_upscale > 1.0f && fsrcnnx_hook)
                 info += fsrcnnx_hook == fsr_hook ? QStringLiteral(" FSR")
                     : fsrcnnx_hook == fsrcnnx_hook_16 ? QStringLiteral(" FSRCNNX 16")
                     : QStringLiteral(" FSRCNNX 8");
@@ -7657,7 +7686,54 @@ void QmlMainWindow::render()
         logLatencyStats("render_prep", render_call_begin_us - render_entry_us_local);
     if (render_call_begin_us >= render_setup_begin_us)
         logRenderSetupStats(render_call_begin_us, render_call_begin_us - render_setup_begin_us);
-    if (!(bypass_frame_queue
+    // Two passes when upscaling: stream -> intermediate at the chosen size
+    // (upscaler + sharpening), then intermediate -> window. The result no
+    // longer depends on how large the window or monitor is.
+    bool rendered_frame = false;
+    if (requested_upscale > 1.0f && hint_frame) {
+        const int up_w = qRound(fabsf(pl_rect_w(hint_frame->crop)) * requested_upscale);
+        const int up_h = qRound(fabsf(pl_rect_h(hint_frame->crop)) * requested_upscale);
+        pl_gpu gpu = placeboGpu();
+        pl_fmt fmt = pl_find_fmt(gpu, PL_FMT_FLOAT, 4, 16, 16, static_cast<pl_fmt_caps>(
+            PL_FMT_CAP_RENDERABLE | PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_LINEAR));
+        struct pl_tex_params tex_params = {};
+        tex_params.w = up_w;
+        tex_params.h = up_h;
+        tex_params.format = fmt;
+        tex_params.sampleable = true;
+        tex_params.renderable = true;
+        tex_params.storable = fmt && (fmt->caps & PL_FMT_CAP_STORABLE);
+        tex_params.blit_dst = fmt && (fmt->caps & PL_FMT_CAP_BLITTABLE);
+        if (!upscale_renderer)
+            upscale_renderer = pl_renderer_create(placebo_log, gpu);
+        if (fmt && upscale_renderer && pl_tex_recreate(gpu, &upscale_tex, &tex_params)) {
+            struct pl_frame upscaled = {};
+            upscaled.num_planes = 1;
+            upscaled.planes[0].texture = upscale_tex;
+            upscaled.planes[0].components = 4;
+            for (int i = 0; i < 4; i++)
+                upscaled.planes[0].component_mapping[i] = i;
+            upscaled.repr = pl_color_repr_rgb;
+            upscaled.color = hint_frame->color; // no tone mapping in this pass
+            upscaled.crop = {0.0f, 0.0f, float(up_w), float(up_h)};
+
+            struct pl_render_params up_params = params;
+            up_params.peak_detect_params = nullptr;
+            up_params.dither_params = nullptr;
+            up_params.background_transparency = 0.0;
+            struct pl_render_params out_params = params;
+            out_params.hooks = nullptr;
+            out_params.num_hooks = 0;
+
+            rendered_frame = (bypass_frame_queue
+                    ? pl_render_image(upscale_renderer, &direct_render_frame, &upscaled, &up_params)
+                    : pl_render_image_mix(upscale_renderer, &frame_mix, &upscaled, &up_params))
+                && pl_render_image(placebo_renderer, &upscaled, &target_frame, &out_params);
+        }
+        if (!rendered_frame)
+            qCWarning(chiakiGui) << "Upscale pass failed, rendering directly";
+    }
+    if (!rendered_frame && !(bypass_frame_queue
         ? pl_render_image(placebo_renderer, &direct_render_frame, &target_frame, &params)
         : pl_render_image_mix(placebo_renderer, &frame_mix, &target_frame, &params)))
     {

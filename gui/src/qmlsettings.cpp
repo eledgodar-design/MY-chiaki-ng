@@ -632,6 +632,17 @@ void QmlSettings::setCustomResolutionHeight(uint length)
     emit customResolutionHeightChanged();
 }
 
+float QmlSettings::sUpscale() const
+{
+    return settings->GetUpscale();
+}
+
+void QmlSettings::setSUpscale(float factor)
+{
+    settings->SetUpscale(factor);
+    emit sUpscaleChanged();
+}
+
 float QmlSettings::sSharpness() const
 {
     return settings->GetSharpness();
@@ -1946,6 +1957,7 @@ void QmlSettings::refreshAllKeys()
     emit windowTypeChanged();
     emit customResolutionWidthChanged();
     emit customResolutionHeightChanged();
+    emit sUpscaleChanged();
     emit sSharpnessChanged();
     emit sZoomFactorChanged();
     emit videoPresetChanged();

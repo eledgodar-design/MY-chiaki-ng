@@ -953,23 +953,34 @@ DialogView {
 
                     Label {
                         Layout.alignment: Qt.AlignRight
-                        text: qsTr("Output Size:")
+                        text: qsTr("Upscale:")
+                    }
+
+                    C.Slider {
+                        Layout.preferredWidth: 400
+                        from: 1
+                        to: 2
+                        stepSize: 1 / 6
+                        snapMode: Slider.SnapAlways
+                        value: Chiaki.settings.sUpscale
+                        onMoved: {
+                            Chiaki.settings.sUpscale = value
+                            Chiaki.window.upscale = value
+                        }
+
+                        Label {
+                            anchors {
+                                left: parent.right
+                                verticalCenter: parent.verticalCenter
+                                leftMargin: 10
+                            }
+                            text: Chiaki.window.upscaleText(Chiaki.settings.resolutionLocalPS5, parent.value)
+                        }
                     }
 
                     Label {
-                        readonly property var sizes: [[640, 360], [960, 540], [1280, 720], [1920, 1080]]
-                        readonly property var stream: sizes[Math.max(0, Math.min(3, Chiaki.settings.resolutionLocalPS5 - 1))]
-                        readonly property real screenW: Math.round(Screen.width * Screen.devicePixelRatio)
-                        readonly property real screenH: Math.round(Screen.height * Screen.devicePixelRatio)
-                        readonly property real factor: Math.min(screenW / stream[0], screenH / stream[1])
-                        text: qsTr("Local PS5 %1x%2 \u2192 %3x%4 (%5%) fullscreen")
-                            .arg(stream[0]).arg(stream[1])
-                            .arg(Math.round(stream[0] * factor)).arg(Math.round(stream[1] * factor))
-                            .arg(Math.round(factor * 100))
-                    }
-
-                    Label {
-                        text: ""
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("(Off)")
                     }
 
                     Label {
@@ -980,7 +991,7 @@ DialogView {
                     C.Slider {
                         Layout.preferredWidth: 400
                         from: 0
-                        to: 1
+                        to: 2
                         stepSize: 0.05
                         value: Chiaki.settings.sSharpness
                         onMoved: {

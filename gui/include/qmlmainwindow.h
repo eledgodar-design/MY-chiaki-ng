@@ -63,6 +63,7 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(VideoMode videoMode READ videoMode WRITE setVideoMode NOTIFY videoModeChanged)
     Q_PROPERTY(float ZoomFactor READ zoomFactor WRITE setZoomFactor NOTIFY zoomFactorChanged)
     Q_PROPERTY(float sharpness READ sharpness WRITE setSharpness NOTIFY sharpnessChanged)
+    Q_PROPERTY(float upscale READ upscale WRITE setUpscale NOTIFY upscaleChanged)
     Q_PROPERTY(QString upscaleInfo READ upscaleInfo NOTIFY upscaleInfoChanged)
     Q_PROPERTY(VideoPreset videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
     Q_PROPERTY(bool directStream READ directStream NOTIFY directStreamChanged)
@@ -130,6 +131,9 @@ public:
     float sharpness() const { return sharpness_amount; }
     void setSharpness(float value);
     QString upscaleInfo() const { return upscale_info; }
+    float upscale() const { return upscale_factor_setting; }
+    void setUpscale(float value);
+    Q_INVOKABLE QString upscaleText(int preset, float factor) const;
 
     double queueDepthAverage() const;
     double pendingFrameAge() const;
@@ -182,6 +186,7 @@ signals:
     void videoModeChanged();
     void zoomFactorChanged();
     void sharpnessChanged();
+    void upscaleChanged();
     void upscaleInfoChanged();
     void videoPresetChanged();
     void menuRequested();
@@ -330,6 +335,9 @@ private:
     VideoMode video_mode = VideoMode::Normal;
     float zoom_factor = 0;
     float sharpness_amount = 0;
+    float upscale_factor_setting = 1;
+    pl_tex upscale_tex = nullptr;          // intermediate upscaled frame
+    pl_renderer upscale_renderer = nullptr;
     QString upscale_info;          // GUI thread
     QString last_upscale_info;     // render thread
     VideoPreset video_preset = VideoPreset::HighQuality;
