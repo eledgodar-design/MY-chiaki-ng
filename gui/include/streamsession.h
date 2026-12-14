@@ -151,6 +151,7 @@ struct MicBuf
 class StreamSession : public QObject
 {
 	friend class StreamSessionPrivate;
+	friend class FrameTapSession;
 
 	Q_OBJECT
 	Q_PROPERTY(QString host READ GetHost CONSTANT)

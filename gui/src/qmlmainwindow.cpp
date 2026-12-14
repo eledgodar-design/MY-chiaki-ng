@@ -4978,6 +4978,12 @@ void QmlMainWindow::init(Settings *settings, bool exit_app_on_stream_exit)
     placebo_log = pl_log_create(PL_API_VER, &log_params);
 
     if (render_backend == RenderBackend::Vulkan) {
+        if (qEnvironmentVariable("CHIAKI_FRAMETAP_RENDERER") == QLatin1String("opengl")) {
+            // SmoovPlay, which draws the stream itself, asks for OpenGL on cards where Vulkan has crashed: this session only, no dialog
+            fallbackToOpenGL(QStringLiteral("SmoovPlay asked for OpenGL (CHIAKI_FRAMETAP_RENDERER)"));
+            pending_renderer_fallback_reason.clear();
+            goto renderer_backend_ready;
+        }
         if (qEnvironmentVariableIsSet("CHIAKI_FORCE_VULKAN_FALLBACK")) {
             QString reason = qEnvironmentVariable("CHIAKI_FORCE_VULKAN_FALLBACK_REASON");
             if (reason.isEmpty())

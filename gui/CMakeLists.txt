@@ -26,6 +26,10 @@ set(SOURCE_FILES
 	src/discoverymanager.cpp
 	include/streamsession.h
 	src/streamsession.cpp
+	include/frametap.h
+	src/frametap.c
+	include/frametap_session.h
+	src/frametap_session.cpp
 	include/sessionlog.h
 	src/sessionlog.cpp
 	include/settings.h
