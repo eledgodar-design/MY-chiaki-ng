@@ -509,7 +509,7 @@ Item {
                     value: Chiaki.window.sharpness
                     activeFocusOnTab: true
                     KeyNavigation.up: muteButton
-                    KeyNavigation.down: debandBox
+                    KeyNavigation.down: superBox
                     Keys.onEscapePressed: menuController.close()
                     onMoved: {
                         Chiaki.window.sharpness = value
@@ -518,12 +518,27 @@ Item {
                 }
                 Label { text: sharpnessSlider.value > 0 ? Math.round(sharpnessSlider.value * 100) + "%" : qsTr("Off") }
                 CheckBox {
+                    id: superBox
+                    text: qsTr("Super")
+                    checked: Chiaki.window.superUpscale
+                    activeFocusOnTab: true
+                    KeyNavigation.down: muteButton
+                    KeyNavigation.left: sharpnessSlider
+                    KeyNavigation.right: debandBox
+                    Keys.onReturnPressed: { toggle(); toggled() }
+                    Keys.onEscapePressed: menuController.close()
+                    onToggled: {
+                        Chiaki.window.superUpscale = checked
+                        Chiaki.settings.superUpscale = checked
+                    }
+                }
+                CheckBox {
                     id: debandBox
                     text: qsTr("Deband")
                     checked: Chiaki.window.deband
                     activeFocusOnTab: true
                     KeyNavigation.down: muteButton
-                    KeyNavigation.left: sharpnessSlider
+                    KeyNavigation.left: superBox
                     KeyNavigation.right: grainBox
                     Keys.onReturnPressed: { toggle(); toggled() }
                     Keys.onEscapePressed: menuController.close()

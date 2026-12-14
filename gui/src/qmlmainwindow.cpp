@@ -2686,6 +2686,7 @@ QmlMainWindow::~QmlMainWindow()
     // buffers/textures via p->gpu), so they must be released before the GPU is.
     pl_mpv_user_shader_destroy(&fsr_hook);
     pl_mpv_user_shader_destroy(&sharpen_hook);
+    pl_mpv_user_shader_destroy(&artcnn_hook);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_8);
     pl_mpv_user_shader_destroy(&fsrcnnx_hook_16);
     if (render_backend == RenderBackend::Vulkan) {
@@ -5362,6 +5363,7 @@ renderer_backend_ready:
     this->renderparams_changed = true;
     this->fsr_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSR.glsl"));
     this->sharpen_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/sharpen.glsl"));
+    this->artcnn_hook = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/ArtCNN.glsl"));
     this->fsrcnnx_hook_8 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_8-0-4-1.glsl"));
     this->fsrcnnx_hook_16 = load_mpv_hook(placeboGpu(), QStringLiteral(":/shaders/FSRCNNX_x2_16-0-4-1.glsl"));
 
@@ -5392,6 +5394,7 @@ renderer_backend_ready:
     setUpscale(settings->GetUpscale());
     setDeband(settings->GetDeband());
     setGrain(settings->GetGrain());
+    setSuperUpscale(settings->GetSuperUpscale());
 }
 
 void QmlMainWindow::drainRenderThread()
@@ -7590,6 +7593,9 @@ void QmlMainWindow::render()
                                                fsr_hook, fsrcnnx_hook_8, fsrcnnx_hook_16);
         }
     }
+    // ArtCNN only runs above 1.3x (see its //!WHEN lines), so keep the preset's upscaler below that
+    if (super_upscale && artcnn_hook && requested_upscale > 1.3f)
+        fsrcnnx_hook = artcnn_hook;
     const struct pl_hook *active_hooks[2] = {};
     int num_active_hooks = 0;
     if (fsrcnnx_hook)
@@ -7612,7 +7618,8 @@ void QmlMainWindow::render()
                     .arg(qRound(requested_upscale * 100.0f))
                 : QStringLiteral("%1x%2 (upscale off)").arg(src_w).arg(src_h);
             if (requested_upscale > 1.0f && fsrcnnx_hook)
-                info += fsrcnnx_hook == fsr_hook ? QStringLiteral(" FSR")
+                info += fsrcnnx_hook == artcnn_hook ? QStringLiteral(" ArtCNN")
+                    : fsrcnnx_hook == fsr_hook ? QStringLiteral(" FSR")
                     : fsrcnnx_hook == fsrcnnx_hook_16 ? QStringLiteral(" FSRCNNX 16")
                     : QStringLiteral(" FSRCNNX 8");
             if (info != last_upscale_info) {

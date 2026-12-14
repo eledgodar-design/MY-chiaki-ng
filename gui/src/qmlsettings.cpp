@@ -681,6 +681,17 @@ int QmlSettings::autoBitrateNext() const
     return settings->GetAutoBitrateNext(false);
 }
 
+bool QmlSettings::superUpscale() const
+{
+    return settings->GetSuperUpscale();
+}
+
+void QmlSettings::setSuperUpscale(bool value)
+{
+    settings->SetSuperUpscale(value);
+    emit superUpscaleChanged();
+}
+
 float QmlSettings::sUpscale() const
 {
     return settings->GetUpscale();
@@ -2011,6 +2022,7 @@ void QmlSettings::refreshAllKeys()
     emit autoBitrateChanged();
     emit autoBitrateCapChanged();
     emit autoBitrateNextChanged();
+    emit superUpscaleChanged();
     emit sUpscaleChanged();
     emit sSharpnessChanged();
     emit sZoomFactorChanged();

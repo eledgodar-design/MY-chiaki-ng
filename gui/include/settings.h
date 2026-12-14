@@ -390,6 +390,8 @@ class Settings : public QObject
 		float GetZoomFactor() const;
 		void SetZoomFactor(float factor);
 
+		bool GetSuperUpscale() const { return settings.value("settings/super_upscale", false).toBool(); }
+		void SetSuperUpscale(bool v) { settings.setValue("settings/super_upscale", v); }
 		bool GetDeband() const { return settings.value("settings/deband", true).toBool(); }
 		void SetDeband(bool v) { settings.setValue("settings/deband", v); }
 		bool GetGrain() const { return settings.value("settings/grain", false).toBool(); }
