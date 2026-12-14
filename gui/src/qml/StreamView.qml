@@ -472,6 +472,8 @@ Item {
             }
 
             RowLayout {
+                id: topRow
+                property Item lastItem: upscaleSlider
                 anchors {
                     left: parent.left
                     top: parent.top
@@ -482,6 +484,8 @@ Item {
                 Label { text: qsTr("Upscale") }
                 Slider {
                     id: upscaleSlider
+                    KeyNavigation.down: sharpnessSlider
+                    onActiveFocusChanged: if (activeFocus) topRow.lastItem = upscaleSlider
                     Layout.preferredWidth: 180
                     from: 1
                     to: 2
@@ -489,8 +493,6 @@ Item {
                     snapMode: Slider.SnapAlways
                     value: Chiaki.window.upscale
                     activeFocusOnTab: true
-                    KeyNavigation.up: sharpnessSlider
-                    KeyNavigation.down: muteButton
                     Keys.onEscapePressed: menuController.close()
                     onMoved: {
                         Chiaki.window.upscale = value
@@ -501,6 +503,9 @@ Item {
                 Label { text: qsTr("Sharpness") }
                 Slider {
                     id: sharpnessSlider
+                    KeyNavigation.up: upscaleSlider
+                    KeyNavigation.down: superBox
+                    onActiveFocusChanged: if (activeFocus) topRow.lastItem = sharpnessSlider
                     Layout.preferredWidth: 180
                     from: 0
                     to: 2
@@ -508,8 +513,6 @@ Item {
                     snapMode: Slider.SnapAlways
                     value: Chiaki.window.sharpness
                     activeFocusOnTab: true
-                    KeyNavigation.up: muteButton
-                    KeyNavigation.down: superBox
                     Keys.onEscapePressed: menuController.close()
                     onMoved: {
                         Chiaki.window.sharpness = value
@@ -519,10 +522,12 @@ Item {
                 Label { text: sharpnessSlider.value > 0 ? Math.round(sharpnessSlider.value * 100) + "%" : qsTr("Off") }
                 CheckBox {
                     id: superBox
+                    KeyNavigation.up: sharpnessSlider
+                    KeyNavigation.down: muteButton
+                    onActiveFocusChanged: if (activeFocus) topRow.lastItem = superBox
                     text: qsTr("Super")
                     checked: Chiaki.window.superUpscale
                     activeFocusOnTab: true
-                    KeyNavigation.down: muteButton
                     KeyNavigation.left: sharpnessSlider
                     KeyNavigation.right: debandBox
                     Keys.onReturnPressed: { toggle(); toggled() }
@@ -534,10 +539,12 @@ Item {
                 }
                 CheckBox {
                     id: debandBox
+                    KeyNavigation.up: sharpnessSlider
+                    KeyNavigation.down: muteButton
+                    onActiveFocusChanged: if (activeFocus) topRow.lastItem = debandBox
                     text: qsTr("Deband")
                     checked: Chiaki.window.deband
                     activeFocusOnTab: true
-                    KeyNavigation.down: muteButton
                     KeyNavigation.left: superBox
                     KeyNavigation.right: grainBox
                     Keys.onReturnPressed: { toggle(); toggled() }
@@ -549,10 +556,12 @@ Item {
                 }
                 CheckBox {
                     id: grainBox
+                    KeyNavigation.up: sharpnessSlider
+                    KeyNavigation.down: muteButton
+                    onActiveFocusChanged: if (activeFocus) topRow.lastItem = grainBox
                     text: qsTr("Grain")
                     checked: Chiaki.window.grain
                     activeFocusOnTab: true
-                    KeyNavigation.down: muteButton
                     KeyNavigation.left: debandBox
                     Keys.onReturnPressed: { toggle(); toggled() }
                     Keys.onEscapePressed: menuController.close()
@@ -574,6 +583,7 @@ Item {
 
                 ToolButton {
                     id: closeButton
+                    KeyNavigation.up: topRow.lastItem
                     Layout.rightMargin: 20
                     text: "×"
                     padding: 10
@@ -628,6 +638,7 @@ Item {
 
             ToolButton {
                 id: muteButton
+                KeyNavigation.up: topRow.lastItem
                 Layout.rightMargin: 20
                 text: qsTr("Mic")
                 padding: 10
@@ -636,7 +647,6 @@ Item {
                 checked: Chiaki.session && !Chiaki.session.muted
                 onToggled: Chiaki.session.muted = !Chiaki.session.muted
                 KeyNavigation.left: volumeSlider
-                KeyNavigation.up: upscaleSlider
                 KeyNavigation.right: zoomButton
                 Keys.onReturnPressed: toggled()
                 Keys.onEscapePressed: menuController.close()
@@ -644,6 +654,7 @@ Item {
 
             ToolButton {
                 id: zoomButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("Zoom")
                 padding: 10
                 checkable: true
@@ -698,6 +709,7 @@ Item {
 
             ToolButton {
                 id: stretchButton
+                KeyNavigation.up: topRow.lastItem
                 Layout.rightMargin: 50
                 text: qsTr("Stretch")
                 padding: 10
@@ -717,6 +729,7 @@ Item {
 
             ToolButton {
                 id: defaultButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("Default")
                 padding: 10
                 checkable: true
@@ -738,6 +751,7 @@ Item {
 
             ToolButton {
                 id: highQualityButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("High Quality")
                 padding: 10
                 checkable: true
@@ -754,6 +768,7 @@ Item {
 
             ToolButton {
                 id: highQualitySpatialButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("HQ + Spatial")
                 padding: 10
                 checkable: true
@@ -770,6 +785,7 @@ Item {
 
             ToolButton {
                 id: highQualityAdvancedSpatialButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("HQ + Adv Spatial")
                 padding: 10
                 checkable: true
@@ -791,6 +807,7 @@ Item {
 
             ToolButton {
                 id: customButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("Custom")
                 Layout.rightMargin: 40
                 padding: 10
@@ -808,6 +825,7 @@ Item {
 
             ToolButton {
                 id: displaySettingsButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("Display")
                 padding: 10
                 checkable: false
@@ -829,6 +847,7 @@ Item {
 
             ToolButton {
                 id: placeboSettingsButton
+                KeyNavigation.up: topRow.lastItem
                 text: qsTr("Placebo")
                 icon.source: "qrc:/icons/settings-20px.svg";
                 padding: 10
