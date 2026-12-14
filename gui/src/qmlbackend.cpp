@@ -883,6 +883,26 @@ QVariantList QmlBackend::hosts() const
         m["ps5"] = host.IsPS5();
         out.append(m);
     }
+    // saved accounts for each registered console, for the picker on its card
+    const QList<RegisteredHost> active_hosts = settings->GetRegisteredHosts();
+    for (auto &entry : out) {
+        QVariantMap m = entry.toMap();
+        QStringList names;
+        int current = 0;
+        for (const auto &active : active_hosts) {
+            if (!m["registered"].toBool() || active.GetServerMAC().ToString() != m["mac"].toString())
+                continue;
+            const auto list = settings->GetAccounts(active.GetServerMAC());
+            for (int i = 0; i < list.size(); i++) {
+                names << (list.at(i).GetAccountName().isEmpty() ? tr("Account %1").arg(i + 1) : list.at(i).GetAccountName());
+                if (list.at(i).GetRPRegistKey() == active.GetRPRegistKey())
+                    current = i;
+            }
+        }
+        m["accounts"] = names;
+        m["account"] = current;
+        entry = m;
+    }
     return out;
 }
 
@@ -1412,7 +1432,12 @@ bool QmlBackend::registerHost(const QString &host, const QString &psn_id, const 
 
         regist_dialog_server = {};
     });
-    connect(regist, &QmlRegist::success, this, [this, host, callback](const RegisteredHost &rhost) {
+    const QString account_id = psn_id;
+    const QString account_name = pending_account_name;
+    pending_account_name.clear();
+    connect(regist, &QmlRegist::success, this, [this, host, callback, account_id, account_name](const RegisteredHost &registered) {
+        RegisteredHost rhost(registered);
+        rhost.SetAccount(account_id, account_name);
         QJSValue cb = callback;
         if (cb.isCallable())
             cb.call({QString(), true, true});
@@ -1824,6 +1849,22 @@ QmlBackend::DisplayServer QmlBackend::displayServerAt(int index) const
         return {};
     }
     return {};
+}
+
+void QmlBackend::selectAccount(int index, int account)
+{
+    auto server = displayServerAt(index);
+    if (server.valid && server.registered)
+        settings->SetActiveAccount(server.registered_host.GetServerMAC(), account);
+}
+
+void QmlBackend::addAccount(int index)
+{
+    auto server = displayServerAt(index);
+    if (!server.valid || !server.registered)
+        return;
+    regist_dialog_server = server;
+    emit registDialogRequested(server.GetHostAddr(), server.IsPS5(), QString());
 }
 
 bool QmlBackend::sendWakeup(const DisplayServer &server)

@@ -186,6 +186,9 @@ public:
     Q_INVOKABLE void addManualHost(int index, const QString &address);
     Q_INVOKABLE void hideHost(const QString &mac_string, const QString &host_nickname);
     Q_INVOKABLE void unhideHost(const QString &mac_string);
+    Q_INVOKABLE void setPendingAccountName(const QString &name) { pending_account_name = name.trimmed(); }
+    Q_INVOKABLE void selectAccount(int index, int account);
+    Q_INVOKABLE void addAccount(int index);
     Q_INVOKABLE bool registerHost(const QString &host, const QString &psn_id, const QString &pin, const QString &cpin, bool broadcast, int target, const QJSValue &callback);
     Q_INVOKABLE void connectToHost(int index, QString nickname = QString());
     Q_INVOKABLE void stopSession(bool sleep);
@@ -299,6 +302,7 @@ private:
     QList<QString> waking_sleeping_nicknames;
     QHash<int, QmlController*> controllers;
     DisplayServer regist_dialog_server;
+    QString pending_account_name;
     StreamSessionConnectInfo session_info = {};
     SystemdInhibit *sleep_inhibit = {};
 #ifdef Q_OS_MACOS

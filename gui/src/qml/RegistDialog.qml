@@ -19,6 +19,7 @@ DialogView {
     }
     onAccepted: {
         let psnId = onlineId.visible ? onlineId.text.trim() : accountId.text.trim();
+        Chiaki.setPendingAccountName(accountName.text);
         let registerOk = Chiaki.registerHost(hostField.text.trim(), psnId, pin.text.trim(), cpin.text.trim(), hostField.text.trim() == "255.255.255.255", consoleButtons.checkedButton.target, function(msg, ok, done) {
             if (!done)
                 logArea.text += msg + "\n";
@@ -147,6 +148,17 @@ DialogView {
                         KeyNavigation.AfterItem
                 }
                 KeyNavigation.up: accountId
+            }
+
+            Label {
+                Layout.alignment: Qt.AlignRight
+                text: qsTr("Account Name [Optional]")
+            }
+
+            C.TextField {
+                id: accountName
+                placeholderText: qsTr("who this account is")
+                Layout.preferredWidth: 400
             }
 
             Label {

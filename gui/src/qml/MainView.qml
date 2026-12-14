@@ -307,6 +307,28 @@ Pane {
                     }
                 }
 
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: modelData.registered && !modelData.duid
+
+                    ComboBox {
+                        Layout.preferredWidth: 220
+                        focusPolicy: Qt.NoFocus
+                        visible: modelData.accounts !== undefined && modelData.accounts.length > 1
+                        model: modelData.accounts
+                        currentIndex: modelData.account || 0
+                        onActivated: (i) => Chiaki.selectAccount(index, i)
+                    }
+
+                    Button {
+                        text: qsTr("Add Account")
+                        flat: true
+                        focusPolicy: Qt.NoFocus
+                        visible: modelData.discovered || modelData.manual
+                        onClicked: Chiaki.addAccount(index)
+                    }
+                }
+
                 Item { Layout.fillWidth: true }
 
                 ColumnLayout {

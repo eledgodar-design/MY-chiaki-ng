@@ -66,6 +66,8 @@ class RegisteredHost
 		char rp_regist_key[CHIAKI_SESSION_AUTH_SIZE];
 		uint32_t rp_key_type;
 		uint8_t rp_key[0x10];
+		QString account_id;   // which PSN user this registration belongs to
+		QString account_name; // optional label
 		QString console_pin;
 
 	public:
@@ -74,6 +76,9 @@ class RegisteredHost
 
 		RegisteredHost(const ChiakiRegisteredHost &chiaki_host);
 		void SetConsolePin(RegisteredHost &host, QString console_pin);
+		const QString &GetAccountId() const	{ return account_id; }
+		const QString &GetAccountName() const	{ return account_name; }
+		void SetAccount(const QString &id, const QString &name)	{ account_id = id; account_name = name; }
 		ChiakiTarget GetTarget() const			{ return target; }
 		const HostMAC &GetServerMAC() const 	{ return server_mac; }
 		const QString &GetServerNickname() const	{ return server_nickname; }

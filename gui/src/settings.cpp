@@ -2158,6 +2158,7 @@ void Settings::DeleteProfile(QString profile)
 {
 	QSettings delete_profile(QCoreApplication::organizationName(), QStringLiteral("%1-%2").arg(QCoreApplication::applicationName(), profile));
 	registered_hosts.clear();
+	accounts.clear();
 	manual_hosts.clear();
 	controller_mappings.clear();
 	SaveRegisteredHosts(&delete_profile);
@@ -2180,19 +2181,28 @@ void Settings::LoadRegisteredHosts(QSettings *qsettings)
 		qsettings = &settings;
 	registered_hosts.clear();
 	nickname_registered_hosts.clear();
+	accounts.clear();
 	ps4s_registered = 0;
 
 	int count = qsettings->beginReadArray("registered_hosts");
 	for(int i=0; i<count; i++)
 	{
 		qsettings->setArrayIndex(i);
-		RegisteredHost host = RegisteredHost::LoadFromSettings(qsettings);
-		registered_hosts[host.GetServerMAC()] = host;
-		nickname_registered_hosts[host.GetServerNickname()] = host;
-		if(!chiaki_target_is_ps5(host.GetTarget()))
-			ps4s_registered++;
+		accounts.append(RegisteredHost::LoadFromSettings(qsettings));
 	}
 	qsettings->endArray();
+
+	for(const auto &host : std::as_const(accounts))
+	{
+		bool seen = registered_hosts.contains(host.GetServerMAC());
+		if(!seen && !chiaki_target_is_ps5(host.GetTarget()))
+			ps4s_registered++;
+		if(!seen || host.GetAccountId() == qsettings->value(ActiveAccountKey(host.GetServerMAC())).toString())
+		{
+			registered_hosts[host.GetServerMAC()] = host;
+			nickname_registered_hosts[host.GetServerNickname()] = host;
+		}
+	}
 	emit RegisteredHostsUpdated();
 }
 
@@ -2200,18 +2210,21 @@ void Settings::SaveRegisteredHosts(QSettings *qsettings)
 {
 	if(!qsettings)
 		qsettings = &settings;
+	qsettings->remove("registered_hosts");
 	qsettings->beginWriteArray("registered_hosts");
 	int i=0;
-	for(const auto &host : registered_hosts)
+	for(const auto &host : std::as_const(accounts))
 	{
 		qsettings->setArrayIndex(i);
 		host.SaveToSettings(qsettings);
 		i++;
 	}
 	qsettings->endArray();
+	for(const auto &host : std::as_const(registered_hosts))
+		qsettings->setValue(ActiveAccountKey(host.GetServerMAC()), host.GetAccountId());
 }
 
-void Settings::AddRegisteredHost(const RegisteredHost &host)
+void Settings::ActivateAccount(const RegisteredHost &host)
 {
 	registered_hosts[host.GetServerMAC()] = host;
 	nickname_registered_hosts[host.GetServerNickname()] = host;
@@ -2219,10 +2232,64 @@ void Settings::AddRegisteredHost(const RegisteredHost &host)
 	emit RegisteredHostsUpdated();
 }
 
+QList<RegisteredHost> Settings::GetAccounts(const HostMAC &mac) const
+{
+	QList<RegisteredHost> result;
+	for(const auto &host : accounts)
+		if(host.GetServerMAC().GetValue() == mac.GetValue())
+			result.append(host);
+	return result;
+}
+
+void Settings::SetActiveAccount(const HostMAC &mac, int index)
+{
+	const QList<RegisteredHost> list = GetAccounts(mac);
+	if(index >= 0 && index < list.size())
+		ActivateAccount(list.at(index));
+}
+
+void Settings::AddRegisteredHost(const RegisteredHost &host)
+{
+	// same console and same user replaces the old entry, anything else is a new account
+	int match = -1;
+	for(int i=0; i<accounts.size(); i++)
+	{
+		const RegisteredHost &other = accounts.at(i);
+		if(other.GetServerMAC().GetValue() != host.GetServerMAC().GetValue())
+			continue;
+		if(other.GetRPRegistKey() == host.GetRPRegistKey()
+			|| (!host.GetAccountId().isEmpty() && other.GetAccountId() == host.GetAccountId()))
+		{
+			match = i;
+			break;
+		}
+	}
+	if(match >= 0)
+		accounts[match] = host;
+	else
+		accounts.append(host);
+	ActivateAccount(host);
+}
+
 void Settings::RemoveRegisteredHost(const HostMAC &mac)
 {
 	if(!registered_hosts.contains(mac))
 		return;
+	const QByteArray key = registered_hosts[mac].GetRPRegistKey();
+	for(int i=0; i<accounts.size(); i++)
+	{
+		if(accounts.at(i).GetServerMAC().GetValue() == mac.GetValue() && accounts.at(i).GetRPRegistKey() == key)
+		{
+			accounts.removeAt(i);
+			break;
+		}
+	}
+	const QList<RegisteredHost> left = GetAccounts(mac);
+	if(!left.isEmpty())
+	{
+		ActivateAccount(left.first());
+		return;
+	}
 	registered_hosts.remove(mac);
 	SaveRegisteredHosts();
 	emit RegisteredHostsUpdated();

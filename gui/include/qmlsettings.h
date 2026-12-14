@@ -66,6 +66,7 @@ class QmlSettings : public QObject
     Q_PROPERTY(bool grain READ grain WRITE setGrain NOTIFY grainChanged)
     Q_PROPERTY(bool autoBitrate READ autoBitrate WRITE setAutoBitrate NOTIFY autoBitrateChanged)
     Q_PROPERTY(int autoBitrateCap READ autoBitrateCap WRITE setAutoBitrateCap NOTIFY autoBitrateCapChanged)
+    Q_PROPERTY(bool superUpscale READ superUpscale WRITE setSuperUpscale NOTIFY superUpscaleChanged)
     Q_PROPERTY(float sUpscale READ sUpscale WRITE setSUpscale NOTIFY sUpscaleChanged)
     Q_PROPERTY(float sSharpness READ sSharpness WRITE setSSharpness NOTIFY sSharpnessChanged)
     Q_PROPERTY(int packetLossReportedMax READ packetLossReportedMax WRITE setPacketLossReportedMax NOTIFY packetLossReportedMaxChanged)
@@ -326,6 +327,8 @@ public:
     void setAutoBitrate(bool value);
     int autoBitrateCap() const;
     void setAutoBitrateCap(int value);
+    bool superUpscale() const;
+    void setSuperUpscale(bool value);
     float sUpscale() const;
     void setSUpscale(float factor);
     float sSharpness() const;
@@ -698,6 +701,7 @@ signals:
     void grainChanged();
     void autoBitrateChanged();
     void autoBitrateCapChanged();
+    void superUpscaleChanged();
     void sUpscaleChanged();
     void videoPresetChanged();
     void rendererBackendChanged();

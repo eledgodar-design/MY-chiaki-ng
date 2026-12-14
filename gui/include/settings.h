@@ -204,7 +204,10 @@ class Settings : public QObject
 		QString time_format;
 		QMap<HostMAC, HiddenHost> hidden_hosts;
 
-		QMap<HostMAC, RegisteredHost> registered_hosts;
+		QMap<HostMAC, RegisteredHost> registered_hosts; // active account per console
+		QList<RegisteredHost> accounts;                 // every saved registration
+		static QString ActiveAccountKey(const HostMAC &mac)	{ return "active_account/" + QString::number(mac.GetValue(), 16); }
+		void ActivateAccount(const RegisteredHost &host);
 		QMap<QString, RegisteredHost> nickname_registered_hosts;
 		QMap<QString, QString> controller_mappings;
 		QList<QString> profiles;
@@ -387,6 +390,8 @@ class Settings : public QObject
 		float GetZoomFactor() const;
 		void SetZoomFactor(float factor);
 
+		bool GetSuperUpscale() const { return settings.value("settings/super_upscale", false).toBool(); }
+		void SetSuperUpscale(bool v) { settings.setValue("settings/super_upscale", v); }
 		bool GetDeband() const { return settings.value("settings/deband", true).toBool(); }
 		void SetDeband(bool v) { settings.setValue("settings/deband", v); }
 		bool GetGrain() const { return settings.value("settings/grain", false).toBool(); }
@@ -725,6 +730,8 @@ class Settings : public QObject
 		QList<RegisteredHost> GetRegisteredHosts() const			{ return registered_hosts.values(); }
 		void AddRegisteredHost(const RegisteredHost &host);
 		void RemoveRegisteredHost(const HostMAC &mac);
+		QList<RegisteredHost> GetAccounts(const HostMAC &mac) const;
+		void SetActiveAccount(const HostMAC &mac, int index);
 		bool GetRegisteredHostRegistered(const HostMAC &mac) const	{ return registered_hosts.contains(mac); }
 		RegisteredHost GetRegisteredHost(const HostMAC &mac) const	{ return registered_hosts[mac]; }
 		QList<HiddenHost> GetHiddenHosts() const 					{ return hidden_hosts.values(); }
