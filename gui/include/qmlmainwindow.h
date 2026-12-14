@@ -66,7 +66,6 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(float upscale READ upscale WRITE setUpscale NOTIFY upscaleChanged)
     Q_PROPERTY(bool deband READ deband WRITE setDeband NOTIFY debandChanged)
     Q_PROPERTY(bool grain READ grain WRITE setGrain NOTIFY grainChanged)
-    Q_PROPERTY(bool superUpscale READ superUpscale WRITE setSuperUpscale NOTIFY superUpscaleChanged)
     Q_PROPERTY(QString upscaleInfo READ upscaleInfo NOTIFY upscaleInfoChanged)
     Q_PROPERTY(VideoPreset videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
     Q_PROPERTY(bool directStream READ directStream NOTIFY directStreamChanged)
@@ -134,8 +133,6 @@ public:
     float sharpness() const { return sharpness_amount; }
     void setSharpness(float value);
     QString upscaleInfo() const { return upscale_info; }
-    bool superUpscale() const { return super_upscale; }
-    void setSuperUpscale(bool value) { if (value != super_upscale) { super_upscale = value; emit superUpscaleChanged(); } }
     bool deband() const { return deband_enabled; }
     void setDeband(bool value) { if (value != deband_enabled) { deband_enabled = value; emit debandChanged(); } }
     bool grain() const { return grain_enabled; }
@@ -198,7 +195,6 @@ signals:
     void upscaleChanged();
     void debandChanged();
     void grainChanged();
-    void superUpscaleChanged();
     void upscaleInfoChanged();
     void videoPresetChanged();
     void menuRequested();
@@ -350,7 +346,6 @@ private:
     float upscale_factor_setting = 1;
     bool deband_enabled = true;
     bool grain_enabled = false;
-    bool super_upscale = false;
     pl_tex upscale_tex = nullptr;          // intermediate upscaled frame
     pl_renderer upscale_renderer = nullptr;
     QString upscale_info;          // GUI thread
@@ -498,7 +493,6 @@ private:
     bool renderparams_changed = false;
     const struct pl_hook *fsr_hook = nullptr;
     const struct pl_hook *sharpen_hook = nullptr;
-    const struct pl_hook *artcnn_hook = nullptr;
     const struct pl_hook *fsrcnnx_hook_8 = nullptr;
     const struct pl_hook *fsrcnnx_hook_16 = nullptr;
 

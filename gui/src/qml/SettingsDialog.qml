@@ -984,25 +984,6 @@ DialogView {
 
                     Label {
                         Layout.alignment: Qt.AlignRight
-                        text: qsTr("Super Upscale:")
-                    }
-
-                    C.CheckBox {
-                        text: qsTr("ArtCNN (needs Upscale 133% or more)")
-                        checked: Chiaki.settings.superUpscale
-                        onClicked: {
-                            Chiaki.settings.superUpscale = checked
-                            Chiaki.window.superUpscale = checked
-                        }
-                    }
-
-                    Label {
-                        Layout.alignment: Qt.AlignRight
-                        text: qsTr("(Unchecked)")
-                    }
-
-                    Label {
-                        Layout.alignment: Qt.AlignRight
                         text: qsTr("Deband:")
                     }
 
