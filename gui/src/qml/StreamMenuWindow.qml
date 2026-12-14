@@ -135,7 +135,7 @@ Window {
             CheckBox {
                 id: superBox
                 KeyNavigation.up: sharpnessSlider
-                KeyNavigation.down: muteButton
+                Keys.onDownPressed: muteButton.forceActiveFocus(Qt.TabFocusReason)
                 onActiveFocusChanged: if (activeFocus) topRow.lastItem = superBox
                 text: qsTr("Super")
                 checked: Chiaki.window.superUpscale
@@ -152,7 +152,7 @@ Window {
             CheckBox {
                 id: debandBox
                 KeyNavigation.up: sharpnessSlider
-                KeyNavigation.down: muteButton
+                Keys.onDownPressed: muteButton.forceActiveFocus(Qt.TabFocusReason)
                 onActiveFocusChanged: if (activeFocus) topRow.lastItem = debandBox
                 text: qsTr("Deband")
                 checked: Chiaki.window.deband
@@ -169,7 +169,7 @@ Window {
             CheckBox {
                 id: grainBox
                 KeyNavigation.up: sharpnessSlider
-                KeyNavigation.down: muteButton
+                Keys.onDownPressed: muteButton.forceActiveFocus(Qt.TabFocusReason)
                 onActiveFocusChanged: if (activeFocus) topRow.lastItem = grainBox
                 text: qsTr("Grain")
                 checked: Chiaki.window.grain
@@ -195,7 +195,7 @@ Window {
 
             ToolButton {
                 id: closeButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 Layout.rightMargin: 20
                 text: "×"
                 padding: 10
@@ -250,7 +250,7 @@ Window {
 
             ToolButton {
                 id: muteButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 Layout.rightMargin: 20
                 text: qsTr("Mic")
                 padding: 10
@@ -266,7 +266,7 @@ Window {
 
             ToolButton {
                 id: zoomButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("Zoom")
                 padding: 10
                 checkable: true
@@ -315,7 +315,7 @@ Window {
 
             ToolButton {
                 id: stretchButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 Layout.rightMargin: 50
                 text: qsTr("Stretch")
                 padding: 10
@@ -330,7 +330,7 @@ Window {
 
             ToolButton {
                 id: defaultButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("Default")
                 padding: 10
                 checkable: true
@@ -352,7 +352,7 @@ Window {
 
             ToolButton {
                 id: highQualityButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("High Quality")
                 padding: 10
                 checkable: true
@@ -369,7 +369,7 @@ Window {
 
             ToolButton {
                 id: highQualitySpatialButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("HQ + Spatial")
                 padding: 10
                 checkable: true
@@ -386,7 +386,7 @@ Window {
 
             ToolButton {
                 id: highQualityAdvancedSpatialButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("HQ + Adv Spatial")
                 padding: 10
                 checkable: true
@@ -408,7 +408,7 @@ Window {
 
             ToolButton {
                 id: customButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("Custom")
                 Layout.rightMargin: 40
                 padding: 10
@@ -426,7 +426,7 @@ Window {
 
             ToolButton {
                 id: displaySettingsButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("Display")
                 padding: 10
                 checkable: false
@@ -440,7 +440,7 @@ Window {
 
             ToolButton {
                 id: placeboSettingsButton
-                KeyNavigation.up: topRow.lastItem
+                Keys.onUpPressed: topRow.lastItem.forceActiveFocus(Qt.TabFocusReason)
                 text: qsTr("Placebo")
                 icon.source: "qrc:/icons/settings-20px.svg"
                 padding: 10
