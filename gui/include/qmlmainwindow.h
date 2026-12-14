@@ -64,6 +64,8 @@ class QmlMainWindow : public QWindow
     Q_PROPERTY(float ZoomFactor READ zoomFactor WRITE setZoomFactor NOTIFY zoomFactorChanged)
     Q_PROPERTY(float sharpness READ sharpness WRITE setSharpness NOTIFY sharpnessChanged)
     Q_PROPERTY(float upscale READ upscale WRITE setUpscale NOTIFY upscaleChanged)
+    Q_PROPERTY(bool deband READ deband WRITE setDeband NOTIFY debandChanged)
+    Q_PROPERTY(bool grain READ grain WRITE setGrain NOTIFY grainChanged)
     Q_PROPERTY(QString upscaleInfo READ upscaleInfo NOTIFY upscaleInfoChanged)
     Q_PROPERTY(VideoPreset videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
     Q_PROPERTY(bool directStream READ directStream NOTIFY directStreamChanged)
@@ -131,6 +133,10 @@ public:
     float sharpness() const { return sharpness_amount; }
     void setSharpness(float value);
     QString upscaleInfo() const { return upscale_info; }
+    bool deband() const { return deband_enabled; }
+    void setDeband(bool value) { if (value != deband_enabled) { deband_enabled = value; emit debandChanged(); } }
+    bool grain() const { return grain_enabled; }
+    void setGrain(bool value) { if (value != grain_enabled) { grain_enabled = value; emit grainChanged(); } }
     float upscale() const { return upscale_factor_setting; }
     void setUpscale(float value);
     Q_INVOKABLE QString upscaleText(int preset, float factor) const;
@@ -187,6 +193,8 @@ signals:
     void zoomFactorChanged();
     void sharpnessChanged();
     void upscaleChanged();
+    void debandChanged();
+    void grainChanged();
     void upscaleInfoChanged();
     void videoPresetChanged();
     void menuRequested();
@@ -336,6 +344,8 @@ private:
     float zoom_factor = 0;
     float sharpness_amount = 0;
     float upscale_factor_setting = 1;
+    bool deband_enabled = true;
+    bool grain_enabled = false;
     pl_tex upscale_tex = nullptr;          // intermediate upscaled frame
     pl_renderer upscale_renderer = nullptr;
     QString upscale_info;          // GUI thread

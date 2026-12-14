@@ -70,6 +70,7 @@ class SdeckHapticsWorker;
 	struct StreamSessionConnectInfo
 	{
 		Settings *settings;
+		bool auto_bitrate_remote = false;
 		QMap<Qt::Key, int> key_map;
 		Decoder decoder;
 		QString hw_decoder;
@@ -182,6 +183,15 @@ class StreamSession : public QObject
 		double average_packet_loss = 0;
 		int32_t frames_lost = 0;
 		int32_t pending_frames_lost = 0;
+		// auto bitrate statistics
+		Settings *auto_settings = nullptr;
+		bool auto_remote = false;
+		unsigned int auto_used = 0;
+		unsigned int auto_floor = 0;
+		int auto_samples = 0;
+		int auto_lossy_samples = 0;
+		int auto_frames_lost = 0;
+		void SaveAutoBitrate();
 		double packet_loss_max = 0;
 		QList<double> packet_loss_history;
 		QAtomicInteger<quint64> decoder_flush_generation{0};

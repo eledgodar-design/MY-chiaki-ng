@@ -956,31 +956,68 @@ DialogView {
                         text: qsTr("Upscale:")
                     }
 
-                    C.Slider {
-                        Layout.preferredWidth: 400
-                        from: 1
-                        to: 2
-                        stepSize: 1 / 6
-                        snapMode: Slider.SnapAlways
-                        value: Chiaki.settings.sUpscale
-                        onMoved: {
-                            Chiaki.settings.sUpscale = value
-                            Chiaki.window.upscale = value
+                    RowLayout {
+                        spacing: 10
+
+                        C.Slider {
+                            Layout.preferredWidth: 220
+                            from: 1
+                            to: 2
+                            stepSize: 1 / 6
+                            snapMode: Slider.SnapAlways
+                            value: Chiaki.settings.sUpscale
+                            onMoved: {
+                                Chiaki.settings.sUpscale = value
+                                Chiaki.window.upscale = value
+                            }
                         }
 
                         Label {
-                            anchors {
-                                left: parent.right
-                                verticalCenter: parent.verticalCenter
-                                leftMargin: 10
-                            }
-                            text: Chiaki.window.upscaleText(Chiaki.settings.resolutionLocalPS5, parent.value)
+                            text: Chiaki.window.upscaleText(Chiaki.settings.resolutionLocalPS5, Chiaki.settings.sUpscale)
                         }
                     }
 
                     Label {
                         Layout.alignment: Qt.AlignRight
                         text: qsTr("(Off)")
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("Deband:")
+                    }
+
+                    C.CheckBox {
+                        text: qsTr("Smooth color banding")
+                        checked: Chiaki.settings.deband
+                        onClicked: {
+                            Chiaki.settings.deband = checked
+                            Chiaki.window.deband = checked
+                        }
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("(Checked)")
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("Grain:")
+                    }
+
+                    C.CheckBox {
+                        text: qsTr("Add film grain")
+                        checked: Chiaki.settings.grain
+                        onClicked: {
+                            Chiaki.settings.grain = checked
+                            Chiaki.window.grain = checked
+                        }
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("(Unchecked)")
                     }
 
                     Label {
@@ -1396,6 +1433,7 @@ DialogView {
 
                     C.Slider {
                         id: bitrateLocalPS4
+                        enabled: !Chiaki.settings.autoBitrate
                         visible: selectedConsole == SettingsDialog.Console.PS4
                         property var bitrate: {
                             var rate = 0;
@@ -1428,6 +1466,7 @@ DialogView {
 
                     C.Slider {
                         id: bitrateRemotePS4
+                        enabled: !Chiaki.settings.autoBitrate
                         visible: selectedConsole == SettingsDialog.Console.PS4
                         property var bitrate: {
                             var rate = 0;
@@ -1462,6 +1501,7 @@ DialogView {
 
                     C.Slider {
                         id: bitrateLocalPS5
+                        enabled: !Chiaki.settings.autoBitrate
                         visible: selectedConsole == SettingsDialog.Console.PS5
                         property var bitrate: {
                             var rate = 0;
@@ -1495,6 +1535,7 @@ DialogView {
 
                     C.Slider {
                         id: bitrateRemotePS5
+                        enabled: !Chiaki.settings.autoBitrate
                         visible: selectedConsole == SettingsDialog.Console.PS5
                         property var bitrate: {
                             var rate = 0;
@@ -1524,6 +1565,36 @@ DialogView {
                                 leftMargin: 10
                             }
                             text: (parent.value) + qsTr(" Mbps") + qsTr(" (%1 Mbps)").arg(parent.bitrate.toFixed(0))
+                        }
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("Auto Bitrate:")
+                    }
+
+                    C.CheckBox {
+                        text: qsTr("Adjust after each session")
+                        checked: Chiaki.settings.autoBitrate
+                        onClicked: Chiaki.settings.autoBitrate = checked
+                    }
+
+                    C.Slider {
+                        Layout.preferredWidth: 200
+                        enabled: Chiaki.settings.autoBitrate
+                        from: 15
+                        to: 100
+                        stepSize: 5
+                        value: Chiaki.settings.autoBitrateCap / 1000
+                        onMoved: Chiaki.settings.autoBitrateCap = value * 1000
+
+                        Label {
+                            anchors {
+                                left: parent.right
+                                verticalCenter: parent.verticalCenter
+                                leftMargin: 10
+                            }
+                            text: qsTr("Cap %1 Mbps").arg(parent.value)
                         }
                     }
 

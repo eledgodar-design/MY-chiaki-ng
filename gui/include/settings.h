@@ -387,6 +387,17 @@ class Settings : public QObject
 		float GetZoomFactor() const;
 		void SetZoomFactor(float factor);
 
+		bool GetDeband() const { return settings.value("settings/deband", true).toBool(); }
+		void SetDeband(bool v) { settings.setValue("settings/deband", v); }
+		bool GetGrain() const { return settings.value("settings/grain", false).toBool(); }
+		void SetGrain(bool v) { settings.setValue("settings/grain", v); }
+		bool GetAutoBitrate() const { return settings.value("settings/auto_bitrate", false).toBool(); }
+		void SetAutoBitrate(bool v) { settings.setValue("settings/auto_bitrate", v); }
+		unsigned int GetAutoBitrateCap() const { return settings.value("settings/auto_bitrate_cap", 40000).toUInt(); }
+		void SetAutoBitrateCap(unsigned int v) { settings.setValue("settings/auto_bitrate_cap", v); }
+		// bitrate that auto mode will ask for on the next connection (0 = not learned yet)
+		unsigned int GetAutoBitrateNext(bool remote) const { return settings.value(remote ? "settings/auto_bitrate_remote" : "settings/auto_bitrate_local", 0).toUInt(); }
+		void SetAutoBitrateNext(bool remote, unsigned int v) { settings.setValue(remote ? "settings/auto_bitrate_remote" : "settings/auto_bitrate_local", v); }
 		float GetUpscale() const;
 		void SetUpscale(float factor);
 		float GetSharpness() const;

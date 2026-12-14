@@ -5390,6 +5390,8 @@ renderer_backend_ready:
     setZoomFactor(settings->GetZoomFactor());
     setSharpness(settings->GetSharpness());
     setUpscale(settings->GetUpscale());
+    setDeband(settings->GetDeband());
+    setGrain(settings->GetGrain());
 }
 
 void QmlMainWindow::drainRenderThread()
@@ -6771,6 +6773,14 @@ void QmlMainWindow::render()
     }
 
     struct pl_render_params params = *render_params;
+    // Deband / grain toggles (the High Quality presets add grain while debanding)
+    struct pl_deband_params deband_copy;
+    if (params.deband_params) {
+        deband_copy = *params.deband_params;
+        if (!grain_enabled)
+            deband_copy.grain = 0.0f;
+        params.deband_params = deband_enabled ? &deband_copy : nullptr;
+    }
     params.frame_mixer = effectiveFrameMixerConfig(&params);
     const bool content_timed = params.frame_mixer == nullptr;
     const bool mixer_active = params.frame_mixer != nullptr;
@@ -7724,6 +7734,7 @@ void QmlMainWindow::render()
             struct pl_render_params out_params = params;
             out_params.hooks = nullptr;
             out_params.num_hooks = 0;
+            out_params.deband_params = nullptr; // already done in the first pass
 
             rendered_frame = (bypass_frame_queue
                     ? pl_render_image(upscale_renderer, &direct_render_frame, &upscaled, &up_params)

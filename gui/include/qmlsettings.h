@@ -61,6 +61,11 @@ class QmlSettings : public QObject
     Q_PROPERTY(int videoPreset READ videoPreset WRITE setVideoPreset NOTIFY videoPresetChanged)
     Q_PROPERTY(int rendererBackend READ rendererBackend WRITE setRendererBackend NOTIFY rendererBackendChanged)
     Q_PROPERTY(float sZoomFactor READ sZoomFactor WRITE setSZoomFactor NOTIFY sZoomFactorChanged)
+    Q_PROPERTY(int autoBitrateNext READ autoBitrateNext NOTIFY autoBitrateNextChanged)
+    Q_PROPERTY(bool deband READ deband WRITE setDeband NOTIFY debandChanged)
+    Q_PROPERTY(bool grain READ grain WRITE setGrain NOTIFY grainChanged)
+    Q_PROPERTY(bool autoBitrate READ autoBitrate WRITE setAutoBitrate NOTIFY autoBitrateChanged)
+    Q_PROPERTY(int autoBitrateCap READ autoBitrateCap WRITE setAutoBitrateCap NOTIFY autoBitrateCapChanged)
     Q_PROPERTY(float sUpscale READ sUpscale WRITE setSUpscale NOTIFY sUpscaleChanged)
     Q_PROPERTY(float sSharpness READ sSharpness WRITE setSSharpness NOTIFY sSharpnessChanged)
     Q_PROPERTY(int packetLossReportedMax READ packetLossReportedMax WRITE setPacketLossReportedMax NOTIFY packetLossReportedMaxChanged)
@@ -312,6 +317,15 @@ public:
     float sZoomFactor() const;
     void setSZoomFactor(float factor);
 
+    int autoBitrateNext() const;
+    bool deband() const;
+    void setDeband(bool value);
+    bool grain() const;
+    void setGrain(bool value);
+    bool autoBitrate() const;
+    void setAutoBitrate(bool value);
+    int autoBitrateCap() const;
+    void setAutoBitrateCap(int value);
     float sUpscale() const;
     void setSUpscale(float factor);
     float sSharpness() const;
@@ -679,6 +693,11 @@ signals:
     void customResolutionHeightChanged();
     void sZoomFactorChanged();
     void sSharpnessChanged();
+    void autoBitrateNextChanged();
+    void debandChanged();
+    void grainChanged();
+    void autoBitrateChanged();
+    void autoBitrateCapChanged();
     void sUpscaleChanged();
     void videoPresetChanged();
     void rendererBackendChanged();

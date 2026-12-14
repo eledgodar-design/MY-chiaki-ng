@@ -290,6 +290,15 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	// remote connection
 	else
 		video_profile = chiaki_target_is_ps5(target) ? settings->GetVideoProfileRemotePS5(): settings->GetVideoProfileRemotePS4();
+	auto_bitrate_remote = !(duid.isEmpty() && isLocalAddress(host));
+	if(settings->GetAutoBitrate())
+	{
+		unsigned int floor = video_profile.height >= 1080 ? 15000 : video_profile.height >= 720 ? 10000 : video_profile.bitrate;
+		unsigned int next = settings->GetAutoBitrateNext(auto_bitrate_remote);
+		if(!next) // first run: 30 Mbps at home, the normal default away from home
+			next = auto_bitrate_remote ? floor : 30000;
+		video_profile.bitrate = qMin(qMax(next, floor), settings->GetAutoBitrateCap());
+	}
 	this->target = target;
 	this->nickname = std::move(nickname);
 	this->host = std::move(host);
@@ -470,6 +479,13 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	chiaki_connect_info.ps5 = chiaki_target_is_ps5(connect_info.target);
 	chiaki_connect_info.host = host_str.constData();
 	chiaki_connect_info.video_profile = connect_info.video_profile;
+	if(connect_info.settings->GetAutoBitrate())
+	{
+		auto_settings = connect_info.settings;
+		auto_remote = connect_info.auto_bitrate_remote;
+		auto_used = connect_info.video_profile.bitrate;
+		auto_floor = connect_info.video_profile.height >= 1080 ? 15000 : 10000;
+	}
 	chiaki_connect_info.video_profile_auto_downgrade = true;
 	chiaki_connect_info.enable_keyboard = false;
 	chiaki_connect_info.enable_idr_on_fec_failure = connect_info.enable_idr_on_fec_failure;
@@ -688,6 +704,12 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 		if(packet_loss_history.size() > 10)
 			packet_loss_history.takeFirst();
 		packet_loss_history.append(session.stream_connection.congestion_control.packet_loss);
+		if(auto_settings && measured_bitrate > 0)
+		{
+			auto_samples++;
+			if(session.stream_connection.congestion_control.packet_loss > 0.005)
+				auto_lossy_samples++;
+		}
 		double packet_loss = 0;
 		for(auto v : std::as_const(packet_loss_history))
 			packet_loss += v / packet_loss_history.size();
@@ -702,6 +724,8 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 			if(total > pending_frames_lost)
 			{
 				frames_lost += total - pending_frames_lost;
+				if(auto_settings && measured_bitrate > 0)
+					auto_frames_lost += total - pending_frames_lost;
 				emit FramesLostChanged();
 			}
 			pending_frames_lost = total;
@@ -711,8 +735,29 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 	StartAudioOutDrainThread();
 }
 
+// Learns a bitrate across sessions: the protocol only takes it when connecting.
+void StreamSession::SaveAutoBitrate()
+{
+	const int min_samples = 300; // 200 ms each, so one minute of streaming
+	if(!auto_settings || auto_samples < min_samples)
+		return;
+	const double lossy = double(auto_lossy_samples) / auto_samples;
+	const double lost_per_minute = double(auto_frames_lost) * min_samples / auto_samples;
+	unsigned int next = auto_used;
+	if(lossy > 0.02 || lost_per_minute > 10)
+		next = qMax(auto_floor, auto_used * 8 / 10);
+	else if(lossy < 0.005 && lost_per_minute <= 3)
+		next = auto_used + 5000;
+	next = qMin(next, auto_settings->GetAutoBitrateCap());
+	CHIAKI_LOGI(GetChiakiLog(), "Auto bitrate: used %u, lossy %.1f%%, lost frames/min %.1f, next %u",
+		auto_used, lossy * 100.0, lost_per_minute, next);
+	auto_settings->SetAutoBitrateNext(auto_remote, next);
+	auto_settings = nullptr;
+}
+
 StreamSession::~StreamSession()
 {
+	SaveAutoBitrate();
 	mic_active.storeRelaxed(false);
 	StopAudioOutDrainThread();
 	if(audio_out)

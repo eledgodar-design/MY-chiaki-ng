@@ -632,6 +632,55 @@ void QmlSettings::setCustomResolutionHeight(uint length)
     emit customResolutionHeightChanged();
 }
 
+bool QmlSettings::deband() const
+{
+    return settings->GetDeband();
+}
+
+void QmlSettings::setDeband(bool value)
+{
+    settings->SetDeband(value);
+    emit debandChanged();
+}
+
+bool QmlSettings::grain() const
+{
+    return settings->GetGrain();
+}
+
+void QmlSettings::setGrain(bool value)
+{
+    settings->SetGrain(value);
+    emit grainChanged();
+}
+
+bool QmlSettings::autoBitrate() const
+{
+    return settings->GetAutoBitrate();
+}
+
+void QmlSettings::setAutoBitrate(bool value)
+{
+    settings->SetAutoBitrate(value);
+    emit autoBitrateChanged();
+}
+
+int QmlSettings::autoBitrateCap() const
+{
+    return settings->GetAutoBitrateCap();
+}
+
+void QmlSettings::setAutoBitrateCap(int value)
+{
+    settings->SetAutoBitrateCap(value);
+    emit autoBitrateCapChanged();
+}
+
+int QmlSettings::autoBitrateNext() const
+{
+    return settings->GetAutoBitrateNext(false);
+}
+
 float QmlSettings::sUpscale() const
 {
     return settings->GetUpscale();
@@ -1957,6 +2006,11 @@ void QmlSettings::refreshAllKeys()
     emit windowTypeChanged();
     emit customResolutionWidthChanged();
     emit customResolutionHeightChanged();
+    emit debandChanged();
+    emit grainChanged();
+    emit autoBitrateChanged();
+    emit autoBitrateCapChanged();
+    emit autoBitrateNextChanged();
     emit sUpscaleChanged();
     emit sSharpnessChanged();
     emit sZoomFactorChanged();

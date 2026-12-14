@@ -121,7 +121,7 @@ Window {
                 value: Chiaki.window.sharpness
                 activeFocusOnTab: true
                 KeyNavigation.up: muteButton
-                KeyNavigation.down: upscaleSlider
+                KeyNavigation.down: debandBox
                 Keys.onEscapePressed: streamMenuWindow.closeRequested()
                 onMoved: {
                     Chiaki.window.sharpness = value
@@ -129,6 +129,35 @@ Window {
                 }
             }
             Label { text: sharpnessSlider.value > 0 ? Math.round(sharpnessSlider.value * 100) + "%" : qsTr("Off") }
+            CheckBox {
+                id: debandBox
+                text: qsTr("Deband")
+                checked: Chiaki.window.deband
+                activeFocusOnTab: true
+                KeyNavigation.down: muteButton
+                KeyNavigation.left: sharpnessSlider
+                KeyNavigation.right: grainBox
+                Keys.onReturnPressed: { toggle(); toggled() }
+                Keys.onEscapePressed: streamMenuWindow.closeRequested()
+                onToggled: {
+                    Chiaki.window.deband = checked
+                    Chiaki.settings.deband = checked
+                }
+            }
+            CheckBox {
+                id: grainBox
+                text: qsTr("Grain")
+                checked: Chiaki.window.grain
+                activeFocusOnTab: true
+                KeyNavigation.down: muteButton
+                KeyNavigation.left: debandBox
+                Keys.onReturnPressed: { toggle(); toggled() }
+                Keys.onEscapePressed: streamMenuWindow.closeRequested()
+                onToggled: {
+                    Chiaki.window.grain = checked
+                    Chiaki.settings.grain = checked
+                }
+            }
         }
 
         RowLayout {
