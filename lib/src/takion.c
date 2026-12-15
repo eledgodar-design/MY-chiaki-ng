@@ -23,6 +23,7 @@
 
 #ifdef _WIN32
 #include <ws2tcpip.h>
+#include <windows.h>
 #elif defined(__SWITCH__)
 #include <unistd.h>
 #include <sys/socket.h>
@@ -1101,6 +1102,11 @@ static void *takion_thread_func(void *user)
 {
 	ChiakiTakion *takion = user;
 	chiaki_thread_set_affinity(CHIAKI_THREAD_NAME_TAKION);
+#ifdef _WIN32
+	// keep receiving on time while the GPU/CPU is busy upscaling
+	if(!SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST))
+		CHIAKI_LOGW(takion->log, "Takion could not raise its thread priority");
+#endif
 
 	takion->video_queue_initialized = false;
 	takion->video_queue_head_wait_start_us = 0;

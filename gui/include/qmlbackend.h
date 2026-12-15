@@ -288,6 +288,7 @@ private:
 
     Settings *settings = {};
     QmlSettings *settings_qml = {};
+    void writeNetworkStats();
     QmlMainWindow *window = {};
     StreamSession *session = {};
     QThread *frame_thread = {};

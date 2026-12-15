@@ -32,6 +32,11 @@
 #include <QDesktopServices>
 #include <QtConcurrent>
 #include <QTimer>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include "sessionlog.h"
 
 extern "C" {
 #include <chiaki/time.h>
@@ -282,6 +287,31 @@ void QmlRegist::regist_cb(ChiakiRegistEvent *event, void *user)
     }
 }
 
+void QmlBackend::writeNetworkStats()
+{
+    if (!session || session->GetMeasuredBitrate() <= 0)
+        return;
+    const QString dir = GetLogBaseDir();
+    if (dir.isEmpty())
+        return;
+    QDir().mkpath(dir);
+    QFile file(dir + "/network-stats.csv");
+    if (QFileInfo(file).size() > 5 * 1024 * 1024)
+        file.remove(); // start over instead of growing forever
+    const bool fresh = !file.exists();
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text))
+        return;
+    if (fresh)
+        file.write("time,mbps,packet_loss_percent,network_lost_frames,pc_dropped_frames\n");
+    file.write(QStringLiteral("%1,%2,%3,%4,%5\n")
+        .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"))
+        .arg(session->GetMeasuredBitrate(), 0, 'f', 1)
+        .arg(session->GetAveragePacketLoss() * 100.0, 0, 'f', 2)
+        .arg(session->GetFramesLost())
+        .arg(window->droppedFrames())
+        .toUtf8());
+}
+
 QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     : QObject(window)
     , settings(settings)
@@ -289,6 +319,11 @@ QmlBackend::QmlBackend(Settings *settings, QmlMainWindow *window)
     , window(window)
 {
     qt_msg_handler = qInstallMessageHandler(msg_handler);
+
+    // once a second while streaming, note how the connection and the PC are doing
+    auto *stats_timer = new QTimer(this);
+    connect(stats_timer, &QTimer::timeout, this, &QmlBackend::writeNetworkStats);
+    stats_timer->start(1000);
 
     const char *uri = "org.streetpea.chiaking";
     qmlRegisterSingletonInstance(uri, 1, 0, "Chiaki", this);
