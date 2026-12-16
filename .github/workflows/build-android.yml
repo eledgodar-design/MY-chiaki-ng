@@ -37,11 +37,38 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
+      - name: Use a Maven Central mirror for Gradle
+        run: |
+          # Maven Central answers 429 (rate limit) to shared CI machines, so download from
+          # Google's public copy of it first and keep Maven Central only as a fallback.
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          gradle.settingsEvaluated { settings ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              settings.pluginManagement.repositories.clear()
+              settings.pluginManagement.repositories {
+                  maven { url mirror }
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+              settings.dependencyResolutionManagement.repositories.clear()
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url mirror }
+                  google()
+                  mavenCentral()
+              }
+          }
+          GRADLE
+          sed -i 's/^          //' ~/.gradle/init.d/mirror.gradle
+          cat ~/.gradle/init.d/mirror.gradle
+
       - name: Check Gradle plugin servers
         run: |
           for url in \
             https://repo.maven.apache.org/maven2/com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/1.9.24-1.0.20/com.google.devtools.ksp.gradle.plugin-1.9.24-1.0.20.pom \
             https://plugins.gradle.org/m2/com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/1.9.24-1.0.20/com.google.devtools.ksp.gradle.plugin-1.9.24-1.0.20.pom \
+            https://maven-central.storage-download.googleapis.com/maven2/com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/1.9.24-1.0.20/com.google.devtools.ksp.gradle.plugin-1.9.24-1.0.20.pom \
             https://dl.google.com/dl/android/maven2/index.html; do
             echo "$url -> $(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url")"
           done
