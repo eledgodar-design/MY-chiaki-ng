@@ -294,10 +294,11 @@ StreamSessionConnectInfo::StreamSessionConnectInfo(
 	auto_bitrate_remote = !(duid.isEmpty() && isLocalAddress(host));
 	if(settings->GetAutoBitrate())
 	{
-		unsigned int floor = video_profile.height >= 1080 ? 15000 : video_profile.height >= 720 ? 10000 : video_profile.bitrate;
+		// away from home the console's upload is usually the limit, so allow much lower rates
+		unsigned int floor = auto_bitrate_remote ? 6000 : video_profile.height >= 1080 ? 15000 : video_profile.height >= 720 ? 10000 : video_profile.bitrate;
 		unsigned int next = settings->GetAutoBitrateNext(auto_bitrate_remote);
 		if(!next) // first run: 30 Mbps at home, the normal default away from home
-			next = auto_bitrate_remote ? floor : 30000;
+			next = auto_bitrate_remote ? 10000 : 30000;
 		video_profile.bitrate = qMin(qMax(next, floor), settings->GetAutoBitrateCap());
 	}
 	this->target = target;
@@ -485,7 +486,7 @@ StreamSession::StreamSession(const StreamSessionConnectInfo &connect_info, QObje
 		auto_settings = connect_info.settings;
 		auto_remote = connect_info.auto_bitrate_remote;
 		auto_used = connect_info.video_profile.bitrate;
-		auto_floor = connect_info.video_profile.height >= 1080 ? 15000 : 10000;
+		auto_floor = auto_remote ? 6000 : connect_info.video_profile.height >= 1080 ? 15000 : 10000;
 	}
 	chiaki_connect_info.video_profile_auto_downgrade = true;
 	chiaki_connect_info.enable_keyboard = false;
@@ -749,7 +750,7 @@ void StreamSession::SaveAutoBitrate()
 	if(lossy > 0.02 || lost_per_minute > 10)
 		next = qMax(auto_floor, auto_used * 8 / 10);
 	else if(lossy < 0.005 && lost_per_minute <= 3)
-		next = auto_used + 5000;
+		next = auto_used + (auto_remote ? 2000 : 5000);
 	next = qMin(next, auto_settings->GetAutoBitrateCap());
 	CHIAKI_LOGI(GetChiakiLog(), "Auto bitrate: used %u, lossy %.1f%%, lost frames/min %.1f, next %u",
 		auto_used, lossy * 100.0, lost_per_minute, next);
